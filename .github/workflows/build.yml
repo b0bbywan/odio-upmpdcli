@@ -35,13 +35,19 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload sources and release notes
+      - name: Upload sources
         uses: actions/upload-artifact@v7
         with:
           name: upmpdcli-sources
-          path: |
-            dist/sources/
-            dist/notes.md
+          path: dist/sources/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload release notes
+        uses: actions/upload-artifact@v7
+        with:
+          name: upmpdcli-notes
+          path: dist/notes.md
           if-no-files-found: error
           retention-days: 7
 
@@ -50,30 +56,29 @@ jobs:
     needs: fetch
     permissions:
       contents: write
-    uses: b0bbywan/odio-ci/.github/workflows/release.yml@v1.0.3
+    uses: b0bbywan/odio-ci/.github/workflows/release.yml@v1.2.0
     with:
-      artifact_pattern: upmpdcli-deb
+      artifact_pattern: upmpdcli-{deb,sources}
     secrets:
       apt_repo_token: ${{ secrets.APT_REPO_TOKEN }}
 
-  # The reusable release only attaches .debs; the sources go alongside them.
-  sources:
-    name: Attach sources
+  # The sources go on the release with the .debs; only the notes are set here,
+  # as they stay editable on an immutable release.
+  notes:
+    name: Set release notes
     needs: release
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download sources
+      - name: Download release notes
         uses: actions/download-artifact@v8
         with:
-          name: upmpdcli-sources
+          name: upmpdcli-notes
           path: dist
 
-      - name: Attach sources and set release notes
+      - name: Set release notes
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          gh release upload "${GITHUB_REF_NAME}" dist/sources/* --clobber
-          gh release edit "${GITHUB_REF_NAME}" --notes-file dist/notes.md
+        run: gh release edit "${GITHUB_REF_NAME}" --notes-file dist/notes.md
