@@ -56,7 +56,7 @@ jobs:
     needs: fetch
     permissions:
       contents: write
-    uses: b0bbywan/odio-ci/.github/workflows/release.yml@v1.2.0
+    uses: b0bbywan/odio-ci/.github/workflows/release.yml@v1.3.0
     with:
       artifact_pattern: upmpdcli-{deb,sources}
     secrets:
